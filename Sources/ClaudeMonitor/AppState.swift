@@ -4,6 +4,7 @@ import Foundation
 class AppState: ObservableObject {
     @Published var rtkStats = RTKStats()
     @Published var claudeUsage: ClaudeUsage? = nil
+    @Published var modelUsage: [ModelUsage] = []
     @Published var isUSBConnected = false
     @Published var lastUpdated = Date()
 
@@ -21,9 +22,11 @@ class AppState: ObservableObject {
 
     private func refreshAll(firstTime: Bool) {
         DispatchQueue.global(qos: .background).async {
-            let stats = RTKService.fetchStats()
+            let stats  = RTKService.fetchStats()
+            let models = ClaudeStatsService.fetchModelUsage()
             DispatchQueue.main.async {
                 self.rtkStats    = stats
+                self.modelUsage  = models
                 self.lastUpdated = Date()
                 if firstTime {
                     self.usbRenderer.start(state: self)

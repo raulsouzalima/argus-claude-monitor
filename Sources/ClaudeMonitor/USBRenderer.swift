@@ -30,9 +30,10 @@ class USBRenderer {
         guard driver.isOpen else { return }
         // Capture published values on the main thread, then do everything else serially.
         let usage = state.claudeUsage
+        let models = state.modelUsage
         frameQueue.async { [self] in
             let rtkStats = RTKService.fetchStats()
-            let snapshot = DashboardSnapshot(rtkStats: rtkStats, usage: usage)
+            let snapshot = DashboardSnapshot(rtkStats: rtkStats, usage: usage, modelUsage: models)
 
             // ImageRenderer must run on the main thread.
             var image: CGImage?

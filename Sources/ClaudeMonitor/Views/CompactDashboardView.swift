@@ -5,9 +5,12 @@ import ClaudeMonitorKit
 struct DashboardSnapshot {
     let rtkStats: RTKStats
     let usage: ClaudeUsage?
+    let modelUsage: [ModelUsage]
 
     static func from(_ state: AppState) -> DashboardSnapshot {
-        DashboardSnapshot(rtkStats: state.rtkStats, usage: state.claudeUsage)
+        DashboardSnapshot(rtkStats: state.rtkStats,
+                          usage: state.claudeUsage,
+                          modelUsage: state.modelUsage)
     }
 }
 
@@ -27,8 +30,8 @@ struct CompactDashboardView: View {
                 usageColumn
                     .frame(maxWidth: .infinity)
                 Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1)
-                rtkColumn
-                    .frame(width: 180)
+                rightColumn
+                    .frame(width: 210)
             }
             Spacer(minLength: 0)
         }
@@ -103,31 +106,70 @@ struct CompactDashboardView: View {
         }
     }
 
-    // MARK: RTK column
+    // MARK: Right column — usage by model + compact RTK
 
-    private var rtkColumn: some View {
-        let s = snapshot.rtkStats
-        let pct = s.savingsPercent
-        let color: Color = pct >= 80 ? .cmGreen : .cmOrange
-        return VStack(alignment: .leading, spacing: 8) {
-            sectionLabel("RTK SAVINGS", icon: "bolt.fill")
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(formatK(s.savedTokens))
-                    .font(.system(size: 24, weight: .bold, design: .monospaced))
-                    .foregroundColor(color)
-                Text("saved")
-                    .font(.system(size: 10))
-                    .foregroundColor(.cmGray)
-            }
-            CompactMeter(value: pct / 100, color: color)
-            HStack(spacing: 12) {
-                miniStat("cmds", "\(s.totalCommands)")
-                miniStat("eff", String(format: "%.0f%%", pct))
-            }
-            miniStat("today", formatK(s.todaySavedTokens))
+    private var rightColumn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            modelSection
+            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
+            rtkLine
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
+    }
+
+    private var modelSection: some View {
+        let models = snapshot.modelUsage
+        let maxTokens = models.map(\.tokens).max() ?? 1
+        let palette: [Color] = [.cmBlue, .cmGreen, .cmOrange, .cmGray]
+        return VStack(alignment: .leading, spacing: 7) {
+            sectionLabel("BY MODEL", icon: "cpu")
+            if models.isEmpty {
+                Text("No model stats yet")
+                    .font(.system(size: 10))
+                    .foregroundColor(.cmGray)
+            } else {
+                ForEach(Array(models.prefix(4).enumerated()), id: \.element.id) { idx, m in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(m.displayName)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(.white.opacity(0.9))
+                            Spacer()
+                            Text(formatK(m.tokens))
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundColor(.cmGray)
+                        }
+                        CompactMeter(value: Double(m.tokens) / Double(maxTokens),
+                                     color: palette[idx % palette.count])
+                    }
+                }
+            }
+        }
+    }
+
+    private var rtkLine: some View {
+        let s = snapshot.rtkStats
+        let color: Color = s.savingsPercent >= 80 ? .cmGreen : .cmOrange
+        return HStack(spacing: 6) {
+            Image(systemName: "bolt.fill")
+                .font(.system(size: 9))
+                .foregroundColor(color)
+            Text("RTK")
+                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .foregroundColor(.cmGray)
+            Text(formatK(s.savedTokens))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .foregroundColor(color)
+            Text("saved")
+                .font(.system(size: 9))
+                .foregroundColor(.cmGray)
+            Spacer()
+            Text(String(format: "%.0f%%", s.savingsPercent))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundColor(color)
+        }
     }
 
     // MARK: Helpers
@@ -139,16 +181,6 @@ struct CompactDashboardView: View {
             .kerning(1)
     }
 
-    private func miniStat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundColor(.white)
-            Text(label)
-                .font(.system(size: 8))
-                .foregroundColor(.cmGray)
-        }
-    }
 }
 
 private struct CompactMeter: View {
