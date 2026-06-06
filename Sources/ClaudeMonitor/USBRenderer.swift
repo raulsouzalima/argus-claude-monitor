@@ -39,8 +39,6 @@ class USBRenderer {
             let rtkStats = RTKService.fetchStats()
             let commands = RTKService.fetchRecentCommands(limit: 8)
 
-            NSLog("USBRenderer: fetched cmds=%d saved=%d", rtkStats.totalCommands, rtkStats.savedTokens)
-
             let snapshot = DashboardSnapshot(
                 rtkStats:            rtkStats,
                 recentCommands:      commands,
@@ -58,8 +56,6 @@ class USBRenderer {
 
     @MainActor
     private func renderFrame(snapshot: DashboardSnapshot) {
-        NSLog("USBRenderer: renderFrame saved=%d", snapshot.rtkStats.savedTokens)
-
         let view = CompactDashboardView(snapshot: snapshot, isLandscape: true)
             .frame(width: 480, height: 320)
             .preferredColorScheme(.dark)

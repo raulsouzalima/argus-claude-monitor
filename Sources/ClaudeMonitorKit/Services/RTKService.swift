@@ -1,20 +1,6 @@
 import Foundation
 import SQLite3
 
-private extension String {
-    public func appendLine(to path: String) throws {
-        let data = (self).data(using: .utf8)!
-        let url = URL(fileURLWithPath: path)
-        if FileManager.default.fileExists(atPath: path),
-           let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(data)
-            handle.closeFile()
-        } else {
-            try data.write(to: url)
-        }
-    }
-}
 
 public struct RTKService {
     public static var defaultDBPath: String {
@@ -23,7 +9,6 @@ public struct RTKService {
     }
 
     public static func fetchStats(dbPath: String = defaultDBPath) -> RTKStats {
-        NSLog("RTKService.fetchStats ENTER dbPath=%@", dbPath)
         var db: OpaquePointer?
         // DB is in WAL mode — SQLITE_OPEN_READONLY can't attach to the WAL from a
         // second process. Open READWRITE (WAL allows concurrent readers+writers);
@@ -61,8 +46,6 @@ public struct RTKService {
 
         let totalTokens = stats.inputTokens + stats.savedTokens
         stats.savingsPercent = totalTokens > 0 ? Double(stats.savedTokens) / Double(totalTokens) * 100 : 0
-
-        NSLog("RTKService.fetchStats: cmds=%d saved=%d path=%@", stats.totalCommands, stats.savedTokens, dbPath)
 
         let todayISO = Calendar.current.startOfDay(for: Date()).ISO8601Format()
         let todaySQL = "SELECT COUNT(*), COALESCE(SUM(saved_tokens),0) FROM commands WHERE timestamp >= '\(todayISO)'"
