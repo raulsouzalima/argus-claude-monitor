@@ -31,7 +31,7 @@ struct CompactDashboardView: View {
                     .frame(maxWidth: .infinity)
                 Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1)
                 rightColumn
-                    .frame(width: 210)
+                    .frame(width: 222)
             }
             Spacer(minLength: 0)
         }
@@ -45,16 +45,16 @@ struct CompactDashboardView: View {
     private var header: some View {
         HStack {
             Text("CLAUDE MONITOR")
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
                 .foregroundColor(.cmGray)
                 .kerning(1.5)
             Spacer()
             Text(now, format: .dateTime.hour().minute())
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.system(size: 16, weight: .medium, design: .monospaced))
                 .foregroundColor(.white)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
     }
 
     private var divider: some View {
@@ -64,7 +64,7 @@ struct CompactDashboardView: View {
     // MARK: Usage column (Claude.ai limits)
 
     private var usageColumn: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 22) {
             sectionLabel("CLAUDE USAGE", icon: "gauge.with.needle")
 
             if let u = snapshot.usage {
@@ -73,34 +73,34 @@ struct CompactDashboardView: View {
                 usageRow("Weekly · Opus", window: u.weeklyOpus, blue: false)
             } else {
                 Text("Sign in to Claude Code to load usage")
-                    .font(.system(size: 11))
+                    .font(.system(size: 14))
                     .foregroundColor(.cmGray)
                     .padding(.top, 6)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
     }
 
     private func usageRow(_ title: String, window: ClaudeUsageWindow?, blue: Bool) -> some View {
         let pct = window?.utilization ?? 0
         let frac = window?.fraction ?? 0
         let color: Color = pct >= 90 ? .cmRed : pct >= 70 ? .cmOrange : (blue ? .cmBlue : .cmGreen)
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white.opacity(0.9))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.95))
                 Spacer()
                 Text(window == nil ? "—" : String(format: "%.0f%%", pct))
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .font(.system(size: 22, weight: .bold, design: .monospaced))
                     .foregroundColor(window == nil ? .cmGray : color)
             }
-            CompactMeter(value: frac, color: color)
+            CompactMeter(value: frac, color: color, height: 12)
             HStack {
                 Spacer()
                 Text(window.map { "resets in \($0.resetLabel)" } ?? "not available")
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.system(size: 13, design: .monospaced))
                     .foregroundColor(.cmGray)
             }
         }
@@ -109,40 +109,40 @@ struct CompactDashboardView: View {
     // MARK: Right column — usage by model + compact RTK
 
     private var rightColumn: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             modelSection
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
             rtkLine
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
     }
 
     private var modelSection: some View {
         let models = snapshot.modelUsage
         let maxTokens = models.map(\.tokens).max() ?? 1
         let palette: [Color] = [.cmBlue, .cmGreen, .cmOrange, .cmGray]
-        return VStack(alignment: .leading, spacing: 7) {
+        return VStack(alignment: .leading, spacing: 14) {
             sectionLabel("BY MODEL", icon: "cpu")
             if models.isEmpty {
                 Text("No model stats yet")
-                    .font(.system(size: 10))
+                    .font(.system(size: 14))
                     .foregroundColor(.cmGray)
             } else {
                 ForEach(Array(models.prefix(4).enumerated()), id: \.element.id) { idx, m in
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text(m.displayName)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundColor(.white.opacity(0.9))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.95))
                             Spacer()
                             Text(formatK(m.tokens))
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 14, weight: .semibold, design: .monospaced))
                                 .foregroundColor(.cmGray)
                         }
                         CompactMeter(value: Double(m.tokens) / Double(maxTokens),
-                                     color: palette[idx % palette.count])
+                                     color: palette[idx % palette.count], height: 11)
                     }
                 }
             }
@@ -152,22 +152,22 @@ struct CompactDashboardView: View {
     private var rtkLine: some View {
         let s = snapshot.rtkStats
         let color: Color = s.savingsPercent >= 80 ? .cmGreen : .cmOrange
-        return HStack(spacing: 6) {
+        return HStack(spacing: 7) {
             Image(systemName: "bolt.fill")
-                .font(.system(size: 9))
+                .font(.system(size: 13))
                 .foregroundColor(color)
             Text("RTK")
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundColor(.cmGray)
             Text(formatK(s.savedTokens))
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .font(.system(size: 16, weight: .bold, design: .monospaced))
                 .foregroundColor(color)
             Text("saved")
-                .font(.system(size: 9))
+                .font(.system(size: 13))
                 .foregroundColor(.cmGray)
             Spacer()
             Text(String(format: "%.0f%%", s.savingsPercent))
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(size: 16, weight: .semibold, design: .monospaced))
                 .foregroundColor(color)
         }
     }
@@ -176,7 +176,7 @@ struct CompactDashboardView: View {
 
     private func sectionLabel(_ text: String, icon: String) -> some View {
         Label(text, systemImage: icon)
-            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+            .font(.system(size: 14, weight: .semibold, design: .monospaced))
             .foregroundColor(.cmGray)
             .kerning(1)
     }
@@ -186,16 +186,17 @@ struct CompactDashboardView: View {
 private struct CompactMeter: View {
     var value: Double
     var color: Color
+    var height: CGFloat = 8
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.08)).frame(height: 7)
+                Capsule().fill(Color.white.opacity(0.08)).frame(height: height)
                 Capsule()
                     .fill(color)
-                    .frame(width: geo.size.width * min(1, max(0, value)), height: 7)
+                    .frame(width: geo.size.width * min(1, max(0, value)), height: height)
             }
         }
-        .frame(height: 7)
+        .frame(height: height)
     }
 }
 

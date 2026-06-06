@@ -42,7 +42,6 @@ public struct ClaudeUsageService {
 
         guard let (data, response) = try? await URLSession.shared.data(for: req),
               let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            NSLog("ClaudeUsageService: fetch failed (token=%@)", token.isEmpty ? "empty" : "present")
             return nil
         }
         return ClaudeUsage.parse(data)
