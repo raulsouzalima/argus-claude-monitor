@@ -1,5 +1,6 @@
 import ClaudeMonitorKit
 import Foundation
+import Darwin
 
 class AppState: ObservableObject {
     @Published var rtkStats = RTKStats()
@@ -13,13 +14,42 @@ class AppState: ObservableObject {
     let usbRenderer  = USBRenderer()
 
     private var timer: Timer?
+    private var usageFileSource: DispatchSourceFileSystemObject?
+    private var usageFileFD: Int32 = -1
 
     func startRefreshing() {
-        // Load data first, then start USB renderer once data is ready
         refreshAndThenRenderUSB(firstTime: true)
+        startWatchingUsageFile()
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             self?.refreshAndThenRenderUSB(firstTime: false)
         }
+    }
+
+    // Watch ~/.claude/claude_usage_count for writes by the Stop hook
+    private func startWatchingUsageFile() {
+        // Ensure file exists so we can open it for watching
+        let path = ClaudeAIConfig.usageCountFile
+        if !FileManager.default.fileExists(atPath: path) {
+            try? "0".write(toFile: path, atomically: true, encoding: .utf8)
+        }
+
+        let fd = Darwin.open(path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        usageFileFD = fd
+
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: fd,
+            eventMask: .write,
+            queue: .main
+        )
+        source.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.claudeConfig.reloadFromFile()
+            self.usbRenderer.renderNow(state: self)
+        }
+        source.setCancelHandler { Darwin.close(fd) }
+        source.resume()
+        usageFileSource = source
     }
 
     private func refreshAndThenRenderUSB(firstTime: Bool) {
@@ -32,7 +62,6 @@ class AppState: ObservableObject {
                 self.lastUpdated    = Date()
 
                 if firstTime {
-                    // Start renderer after data is populated
                     self.usbRenderer.start(state: self)
                 } else {
                     self.usbRenderer.renderNow(state: self)
@@ -42,9 +71,7 @@ class AppState: ObservableObject {
     }
 
     func refresh() {
-        DispatchQueue.main.async {
-            self.isUSBConnected = DisplayService.isUSBMonitorConnected
-        }
+        isUSBConnected = DisplayService.isUSBMonitorConnected
         refreshAndThenRenderUSB(firstTime: false)
     }
 

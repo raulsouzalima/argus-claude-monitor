@@ -76,11 +76,19 @@ struct ClaudeAICard: View {
             }
 
             HStack(spacing: 8) {
-                Button("+1 Message") { config.addMessage() }
-                    .buttonStyle(MonitorButtonStyle(color: .cmBlue))
+                Button("+1 Message") {
+                    let next = config.messagesUsed + 1
+                    try? "\(next)".write(toFile: ClaudeAIConfig.usageCountFile,
+                                        atomically: true, encoding: .utf8)
+                    config.reloadFromFile()
+                }
+                .buttonStyle(MonitorButtonStyle(color: .cmBlue))
                 Button("Reset Window") { config.resetWindow() }
                     .buttonStyle(MonitorButtonStyle(color: .cmGray))
             }
+            Text("Auto-tracked via Claude Code Stop hook")
+                .font(.system(size: 9))
+                .foregroundColor(.cmGray.opacity(0.6))
         }
     }
 
