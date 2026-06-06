@@ -1,0 +1,88 @@
+import Foundation
+import SQLite3
+
+struct RTKService {
+    static var defaultDBPath: String {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return support.appendingPathComponent("rtk/history.db").path
+    }
+
+    static func fetchStats(dbPath: String = defaultDBPath) -> RTKStats {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return RTKStats() }
+        defer { sqlite3_close(db) }
+
+        var stats = RTKStats()
+        var stmt: OpaquePointer?
+
+        let totalSQL = """
+            SELECT COUNT(*),
+                   COALESCE(SUM(input_tokens),0),
+                   COALESCE(SUM(output_tokens),0),
+                   COALESCE(SUM(saved_tokens),0),
+                   COALESCE(SUM(exec_time_ms),0)
+            FROM commands
+            """
+        if sqlite3_prepare_v2(db, totalSQL, -1, &stmt, nil) == SQLITE_OK {
+            if sqlite3_step(stmt) == SQLITE_ROW {
+                stats.totalCommands   = Int(sqlite3_column_int(stmt, 0))
+                stats.inputTokens     = Int(sqlite3_column_int(stmt, 1))
+                stats.outputTokens    = Int(sqlite3_column_int(stmt, 2))
+                stats.savedTokens     = Int(sqlite3_column_int(stmt, 3))
+                stats.totalExecTimeMs = sqlite3_column_int64(stmt, 4)
+            }
+            sqlite3_finalize(stmt)
+        }
+
+        let totalTokens = stats.inputTokens + stats.savedTokens
+        stats.savingsPercent = totalTokens > 0 ? Double(stats.savedTokens) / Double(totalTokens) * 100 : 0
+
+        let todayISO = Calendar.current.startOfDay(for: Date()).ISO8601Format()
+        let todaySQL = "SELECT COUNT(*), COALESCE(SUM(saved_tokens),0) FROM commands WHERE timestamp >= '\(todayISO)'"
+        if sqlite3_prepare_v2(db, todaySQL, -1, &stmt, nil) == SQLITE_OK {
+            if sqlite3_step(stmt) == SQLITE_ROW {
+                stats.todayCommands    = Int(sqlite3_column_int(stmt, 0))
+                stats.todaySavedTokens = Int(sqlite3_column_int(stmt, 1))
+            }
+            sqlite3_finalize(stmt)
+        }
+
+        return stats
+    }
+
+    static func fetchRecentCommands(limit: Int = 15,
+                                    dbPath: String = defaultDBPath) -> [RTKCommand] {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(dbPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_close(db) }
+
+        let sql = """
+            SELECT id, timestamp, original_cmd, saved_tokens, savings_pct, exec_time_ms
+            FROM commands
+            ORDER BY timestamp DESC
+            LIMIT \(limit)
+            """
+        var stmt: OpaquePointer?
+        var commands: [RTKCommand] = []
+
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            let isoParser = ISO8601DateFormatter()
+            isoParser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                let id     = Int(sqlite3_column_int(stmt, 0))
+                let tsStr  = String(cString: sqlite3_column_text(stmt, 1))
+                let cmd    = String(cString: sqlite3_column_text(stmt, 2))
+                let saved  = Int(sqlite3_column_int(stmt, 3))
+                let pct    = sqlite3_column_double(stmt, 4)
+                let execMs = Int(sqlite3_column_int(stmt, 5))
+                let ts     = isoParser.date(from: tsStr) ?? Date()
+                commands.append(RTKCommand(id: id, timestamp: ts, originalCmd: cmd,
+                                           savedTokens: saved, savingsPercent: pct, execTimeMs: execMs))
+            }
+            sqlite3_finalize(stmt)
+        }
+
+        return commands
+    }
+}

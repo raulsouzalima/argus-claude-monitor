@@ -1,3 +1,4 @@
+import ClaudeMonitorKit
 import AppKit
 import SwiftUI
 

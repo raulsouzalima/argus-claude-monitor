@@ -1,3 +1,4 @@
+import ClaudeMonitorKit
 import Foundation
 
 class AppState: ObservableObject {

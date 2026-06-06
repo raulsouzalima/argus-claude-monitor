@@ -1,3 +1,4 @@
+import ClaudeMonitorKit
 import SwiftUI
 
 struct ClaudeAICard: View {
