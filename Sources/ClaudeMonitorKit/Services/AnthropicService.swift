@@ -1,9 +1,9 @@
 import Foundation
 
-struct AnthropicService {
+public struct AnthropicService {
     // Makes a minimal API call to read current rate-limit headers.
     // Uses the models list endpoint — read-only, zero token cost.
-    static func fetchRateLimits(apiKey: String) async -> AnthropicRateLimit? {
+    public static func fetchRateLimits(apiKey: String) async -> AnthropicRateLimit? {
         guard !apiKey.isEmpty,
               let url = URL(string: "https://api.anthropic.com/v1/models") else { return nil }
 

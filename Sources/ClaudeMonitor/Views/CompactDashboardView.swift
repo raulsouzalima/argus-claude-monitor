@@ -25,7 +25,7 @@ struct DashboardSnapshot {
     }
 }
 
-// Supports portrait (320×480) and landscape (480×320) layouts.
+// Portrait 320×480 or landscape 480×320.
 struct CompactDashboardView: View {
     let snapshot: DashboardSnapshot
     var isLandscape: Bool = false
@@ -36,47 +36,40 @@ struct CompactDashboardView: View {
     var body: some View {
         Group {
             if isLandscape {
-                landscapeLayout
+                // Two-column: stats on left, activity on right
+                VStack(spacing: 0) {
+                    header
+                    divider
+                    HStack(alignment: .top, spacing: 0) {
+                        VStack(spacing: 0) {
+                            rtkBlock
+                            divider
+                            claudeBlock
+                            Spacer(minLength: 0)
+                        }
+                        .frame(width: 230)
+                        Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1)
+                        activityBlock
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(width: 480, height: 320)
             } else {
-                portraitLayout
+                VStack(spacing: 0) {
+                    header
+                    divider
+                    rtkBlock
+                    divider
+                    claudeBlock
+                    divider
+                    activityBlock
+                    Spacer(minLength: 0)
+                }
+                .frame(width: 320, height: 480)
             }
         }
         .background(Color.black)
         .onReceive(ticker) { now = $0 }
-    }
-
-    private var portraitLayout: some View {
-        VStack(spacing: 0) {
-            header
-            divider
-            rtkBlock
-            divider
-            claudeBlock
-            divider
-            activityBlock
-            Spacer(minLength: 0)
-        }
-        .frame(width: 320, height: 480)
-    }
-
-    private var landscapeLayout: some View {
-        VStack(spacing: 0) {
-            header
-            divider
-            HStack(alignment: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    rtkBlock
-                    divider
-                    claudeBlock
-                }
-                .frame(width: 240)
-                Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1)
-                activityBlock
-                    .frame(maxWidth: .infinity)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(width: 480, height: 320)
     }
 
     // MARK: - Header

@@ -1,15 +1,15 @@
 import Foundation
 
-class ClaudeAIConfig: ObservableObject {
+public class ClaudeAIConfig: ObservableObject {
     private let defaults: UserDefaults
 
-    @Published var messageLimit: Int { didSet { defaults.set(messageLimit, forKey: "cm_messageLimit") } }
-    @Published var windowHours: Int { didSet { defaults.set(windowHours, forKey: "cm_windowHours") } }
-    @Published var messagesUsed: Int { didSet { defaults.set(messagesUsed, forKey: "cm_messagesUsed") } }
-    @Published var windowStartTime: Date { didSet { defaults.set(windowStartTime, forKey: "cm_windowStartTime") } }
-    @Published var anthropicAPIKey: String { didSet { defaults.set(anthropicAPIKey, forKey: "cm_anthropicAPIKey") } }
+    @Published public var messageLimit: Int { didSet { defaults.set(messageLimit, forKey: "cm_messageLimit") } }
+    @Published public var windowHours: Int { didSet { defaults.set(windowHours, forKey: "cm_windowHours") } }
+    @Published public var messagesUsed: Int { didSet { defaults.set(messagesUsed, forKey: "cm_messagesUsed") } }
+    @Published public var windowStartTime: Date { didSet { defaults.set(windowStartTime, forKey: "cm_windowStartTime") } }
+    @Published public var anthropicAPIKey: String { didSet { defaults.set(anthropicAPIKey, forKey: "cm_anthropicAPIKey") } }
 
-    init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         messageLimit = defaults.integer(forKey: "cm_messageLimit") > 0 ? defaults.integer(forKey: "cm_messageLimit") : 100
         windowHours  = defaults.integer(forKey: "cm_windowHours")  > 0 ? defaults.integer(forKey: "cm_windowHours")  : 5
@@ -18,12 +18,12 @@ class ClaudeAIConfig: ObservableObject {
         anthropicAPIKey = defaults.string(forKey: "cm_anthropicAPIKey") ?? ""
     }
 
-    var windowEndTime: Date { windowStartTime.addingTimeInterval(TimeInterval(windowHours * 3600)) }
-    var timeUntilReset: TimeInterval { max(0, windowEndTime.timeIntervalSinceNow) }
-    var isWindowExpired: Bool { windowEndTime < Date() }
-    var usagePercent: Double { messageLimit > 0 ? min(1, Double(messagesUsed) / Double(messageLimit)) : 0 }
+    public var windowEndTime: Date { windowStartTime.addingTimeInterval(TimeInterval(windowHours * 3600)) }
+    public var timeUntilReset: TimeInterval { max(0, windowEndTime.timeIntervalSinceNow) }
+    public var isWindowExpired: Bool { windowEndTime < Date() }
+    public var usagePercent: Double { messageLimit > 0 ? min(1, Double(messagesUsed) / Double(messageLimit)) : 0 }
 
-    var timeUntilResetLabel: String {
+    public var timeUntilResetLabel: String {
         let secs = Int(timeUntilReset)
         if secs <= 0 { return "Expired — tap Reset" }
         let h = secs / 3600
@@ -32,12 +32,12 @@ class ClaudeAIConfig: ObservableObject {
         return "\(m)m"
     }
 
-    func addMessage() {
+    public func addMessage() {
         if isWindowExpired { resetWindow() }
         messagesUsed = min(messageLimit, messagesUsed + 1)
     }
 
-    func resetWindow() {
+    public func resetWindow() {
         messagesUsed = 0
         windowStartTime = Date()
     }
