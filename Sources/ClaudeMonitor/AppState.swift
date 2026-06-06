@@ -39,6 +39,7 @@ class AppState: ObservableObject {
                 } else {
                     self.usbRenderer.renderNow(state: self)
                 }
+                self.isUSBConnected = self.usbRenderer.isConnected
             }
         }
     }
@@ -56,11 +57,6 @@ class AppState: ObservableObject {
     }
 
     func refresh() {
-        isUSBConnected = DisplayService.isUSBMonitorConnected
         refreshLocal(firstTime: false)
-    }
-
-    func refreshDisplayStatus() {
-        isUSBConnected = DisplayService.isUSBMonitorConnected
     }
 }
