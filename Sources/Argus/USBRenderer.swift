@@ -1,6 +1,6 @@
-import SwiftUI
-import CoreImage
 import ClaudeMonitorKit
+import CoreImage
+import SwiftUI
 
 class USBRenderer {
     let driver = USBDisplayDriver()

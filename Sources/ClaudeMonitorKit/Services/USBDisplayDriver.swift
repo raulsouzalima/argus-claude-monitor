@@ -1,6 +1,6 @@
-import Foundation
 import CoreGraphics
 import Darwin
+import Foundation
 
 // Protocol reverse-engineered from:
 // https://github.com/mathoudebine/turing-smart-screen-python
@@ -64,9 +64,9 @@ public class USBDisplayDriver {
 
     // MARK: - Public commands
 
-    public func screenOn()  { send(.screenOn) }
+    public func screenOn() { send(.screenOn) }
     public func screenOff() { send(.screenOff) }
-    public func clear()     { send(.clear) }
+    public func clear() { send(.clear) }
 
     public func setBrightness(_ percent: Int) {
         let level = Int(255 - (Double(percent.clamped(0, 100)) / 100.0 * 255))

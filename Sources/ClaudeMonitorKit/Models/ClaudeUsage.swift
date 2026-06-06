@@ -56,7 +56,7 @@ public struct ClaudeUsage: Equatable {
         func window(_ key: String) -> ClaudeUsageWindow? {
             guard let w = obj[key] as? [String: Any] else { return nil }
             let util = (w["utilization"] as? Double) ?? 0
-            var reset: Date? = nil
+            var reset: Date?
             if let s = w["resets_at"] as? String {
                 reset = iso.date(from: s) ?? isoNoFrac.date(from: s)
             }
@@ -64,8 +64,8 @@ public struct ClaudeUsage: Equatable {
         }
 
         return ClaudeUsage(
-            session:    window("five_hour"),
-            weeklyAll:  window("seven_day"),
+            session: window("five_hour"),
+            weeklyAll: window("seven_day"),
             weeklyOpus: window("seven_day_opus")
         )
     }

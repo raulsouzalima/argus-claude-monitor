@@ -1,7 +1,6 @@
 import Foundation
 import SQLite3
 
-
 public struct RTKService {
     public static var defaultDBPath: String {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!

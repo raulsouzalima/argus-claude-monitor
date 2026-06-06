@@ -3,7 +3,7 @@ import Foundation
 
 class AppState: ObservableObject {
     @Published var rtkStats = RTKStats()
-    @Published var claudeUsage: ClaudeUsage? = nil
+    @Published var claudeUsage: ClaudeUsage?
     @Published var modelUsage: [ModelUsage] = []
     @Published var isUSBConnected = false
     @Published var lastUpdated = Date()

@@ -1,6 +1,6 @@
+@testable import ClaudeMonitorKit
 import Foundation
 import Testing
-@testable import ClaudeMonitorKit
 
 @Suite struct ModelUsageDisplayNameTests {
 
@@ -23,7 +23,7 @@ import Testing
 
 @Suite struct ClaudeStatsParseTests {
 
-    private let sample = """
+    private let sample = Data("""
     {
       "modelUsage": {
         "claude-sonnet-4-6": { "inputTokens": 843, "outputTokens": 139557 },
@@ -32,7 +32,7 @@ import Testing
         "claude-unused-1-0": { "inputTokens": 0, "outputTokens": 0 }
       }
     }
-    """.data(using: .utf8)!
+    """.utf8)
 
     @Test func sumsInputPlusOutput() {
         let models = ClaudeStats.parse(sample)
@@ -45,7 +45,7 @@ import Testing
         #expect(models.map(\.modelID) == [
             "claude-sonnet-4-6",
             "claude-opus-4-7",
-            "claude-haiku-4-5-20251001",
+            "claude-haiku-4-5-20251001"
         ])
     }
 

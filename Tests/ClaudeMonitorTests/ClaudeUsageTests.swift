@@ -1,6 +1,6 @@
+@testable import ClaudeMonitorKit
 import Foundation
 import Testing
-@testable import ClaudeMonitorKit
 
 @Suite struct ClaudeUsageWindowTests {
 
@@ -39,14 +39,14 @@ import Testing
 @Suite struct ClaudeUsageParseTests {
 
     // Mirrors the real /api/oauth/usage payload shape.
-    private let sample = """
+    private let sample = Data("""
     {
         "five_hour": { "utilization": 82.0, "resets_at": "2026-06-06T21:50:00.458759+00:00" },
         "seven_day": { "utilization": 9.0, "resets_at": "2026-06-12T01:00:00.458781+00:00" },
         "seven_day_opus": null,
         "extra_usage": { "is_enabled": false }
     }
-    """.data(using: .utf8)!
+    """.utf8)
 
     @Test func parsesSessionWindow() {
         let u = ClaudeUsage.parse(sample)
@@ -73,9 +73,9 @@ import Testing
     }
 
     @Test func handlesResetTimestampWithoutFractionalSeconds() {
-        let data = """
+        let data = Data("""
         { "five_hour": { "utilization": 50.0, "resets_at": "2026-06-06T21:50:00+00:00" } }
-        """.data(using: .utf8)!
+        """.utf8)
         let u = ClaudeUsage.parse(data)
         #expect(u?.session?.resetsAt != nil)
     }
@@ -85,7 +85,7 @@ import Testing
     }
 
     @Test func missingWindowsAreNil() {
-        let data = "{}".data(using: .utf8)!
+        let data = Data("{}".utf8)
         let u = ClaudeUsage.parse(data)
         #expect(u != nil)
         #expect(u?.session == nil)

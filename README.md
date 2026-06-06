@@ -57,8 +57,8 @@ project and lives in `Sources/ClaudeMonitorKit/Services/USBDisplayDriver.swift`.
 ## Requirements
 
 - macOS 13+ (Apple Silicon or Intel).
-- Swift toolchain — **Command Line Tools are enough to build and run**
-  (`xcode-select --install`).
+- Swift toolchain — Command Line Tools are enough to **build and run**; full
+  **Xcode** is required to run the test suite and SwiftLint.
 - An authenticated **Claude Code** install. Argus reads your OAuth token from
   the macOS Keychain (service `Claude Code-credentials`) to call the usage API —
   no API key or extra setup needed. If you've run `claude` and signed in, you're
@@ -116,16 +116,15 @@ docs/rtk.md                # RTK command reference
 **Design rule:** keep business logic in `ClaudeMonitorKit` (it has no UI/AppKit
 dependencies, so it stays testable) and keep `Argus` for wiring + views.
 
-## Tests
+## Tests & linting
 
 ```bash
-swift build                       # compiles tests; this is the CI check we rely on
+swift test                        # runs the unit suite (26 tests, Swift Testing)
+swiftlint                         # style/lint checks   (autofix: swiftlint --fix)
 ```
 
-> ⚠️ `swift test` does **not** run on a Command-Line-Tools-only machine — the
-> XCTest / Swift Testing runtime ships with full Xcode. The tests are kept
-> **compilable** (verified by `swift build`) and will run once Xcode is
-> installed. Don't trust test "results" unless you actually ran them under Xcode.
+> Both `swift test` and SwiftLint require a full **Xcode** install — Command Line
+> Tools alone aren't enough. Lint rules live in `.swiftlint.yml`.
 
 ## Gotchas worth knowing
 

@@ -1,9 +1,6 @@
 # SwiftLint config for Argus.
-# NOTE: SwiftLint requires a full Xcode install to run on this machine
-# (Command Line Tools alone are not enough — same limitation as `swift test`).
-# Install once Xcode is present:  brew install swiftlint
-# Or use the portable binary from https://github.com/realm/SwiftLint/releases
-# Then run:  swiftlint   (autofix:  swiftlint --fix)
+# Install:  brew install swiftlint
+# Run:      swiftlint            (autofix:  swiftlint --fix)
 
 included:
   - Sources
@@ -37,5 +34,5 @@ function_body_length:
   error: 120
 
 identifier_name:
-  min_length: 2          # allow short SwiftUI idioms (e.g. `u`, `m`, `s`)
-  excluded: [id, x, y, u, m, s, n]
+  min_length: 2          # allow short SwiftUI / closure idioms
+  excluded: [id, x, y, w, h, d, i, u, m, n, p, s, r, g, b, o]

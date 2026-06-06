@@ -11,10 +11,8 @@ Argus is a macOS menu-bar/dashboard app that drives a small USB serial monitor
 
 - Build: `swift build` (executable target is `Argus`; binary at `.build/debug/Argus`).
 - Run on device: `pkill -x Argus; .build/debug/Argus &`
-- **`swift test` does NOT run here.** Only Command Line Tools are installed (no
-  Xcode), so the XCTest/Swift Testing runtime is unavailable. Tests are kept
-  compilable and are verified via `swift build` only. Don't report test results
-  you didn't actually run.
+- Test: `swift test` (Swift Testing; requires full Xcode, which is installed).
+- Lint: `swiftlint` (autofix: `swiftlint --fix`). Config in `.swiftlint.yml`.
 
 ## Architecture
 

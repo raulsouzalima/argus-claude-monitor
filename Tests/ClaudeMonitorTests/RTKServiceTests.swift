@@ -1,7 +1,7 @@
-import Foundation
-import Testing
-import SQLite3
 @testable import ClaudeMonitorKit
+import Foundation
+import SQLite3
+import Testing
 
 @Suite struct RTKServiceTests {
 
@@ -31,7 +31,7 @@ import SQLite3
     }
 
     private static func insert(into url: URL, cmd: String, input: Int, saved: Int,
-                                ts: String = "2026-06-06T12:00:00.000000+00:00") {
+                               ts: String = "2026-06-06T12:00:00.000000+00:00") {
         var db: OpaquePointer?
         sqlite3_open(url.path, &db)
         sqlite3_exec(db, """
@@ -55,7 +55,7 @@ import SQLite3
     @Test func fetchStatsSumsSavedTokens() {
         let url = Self.makeTestDB()
         defer { try? FileManager.default.removeItem(at: url) }
-        Self.insert(into: url, cmd: "git diff",   input: 250, saved: 200)
+        Self.insert(into: url, cmd: "git diff", input: 250, saved: 200)
         Self.insert(into: url, cmd: "cargo test", input: 1000, saved: 900)
         let stats = RTKService.fetchStats(dbPath: url.path)
         #expect(stats.savedTokens == 1100)
