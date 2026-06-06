@@ -23,7 +23,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window?.title = "Claude Monitor"
+        window?.title = "Argus"
         window?.titlebarAppearsTransparent = true
         window?.titleVisibility = .hidden
         window?.backgroundColor = .black

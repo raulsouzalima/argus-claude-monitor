@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "ClaudeMonitor",
+    name: "Argus",
     platforms: [.macOS(.v13)],
     targets: [
         // Pure business logic: Models + Services (no UI, no side effects)
@@ -13,9 +13,9 @@ let package = Package(
         ),
         // App: entry point + SwiftUI views + AppDelegate + AppState
         .executableTarget(
-            name: "ClaudeMonitor",
+            name: "Argus",
             dependencies: ["ClaudeMonitorKit"],
-            path: "Sources/ClaudeMonitor"
+            path: "Sources/Argus"
         ),
         // Unit + integration tests — requires Xcode (not Command Line Tools alone)
         // Run with: swift test  (from Xcode toolchain)

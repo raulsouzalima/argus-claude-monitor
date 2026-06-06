@@ -7,4 +7,5 @@ extension Color {
     static let cmBlue   = Color(red: 0.0,  green: 0.55, blue: 1.0)
     static let cmGray   = Color(red: 0.4,  green: 0.4,  blue: 0.4)
     static let cmCard   = Color(red: 0.07, green: 0.07, blue: 0.07)
+    static let cmClay   = Color(red: 0.85, green: 0.47, blue: 0.34)  // Claude brand clay
 }

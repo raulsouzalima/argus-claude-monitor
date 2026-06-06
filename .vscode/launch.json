@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:claude-monitor}",
+      "name": "Debug Argus",
+      "target": "Argus",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug Argus"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:claude-monitor}",
+      "name": "Release Argus",
+      "target": "Argus",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release Argus"
+    }
+  ]
+}

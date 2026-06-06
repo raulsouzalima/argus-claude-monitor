@@ -46,10 +46,13 @@ struct CompactDashboardView: View {
 
     private var header: some View {
         HStack {
-            Text("CLAUDE MONITOR")
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                .foregroundColor(.cmGray)
-                .kerning(1.5)
+            HStack(spacing: 8) {
+                ClaudeMark(size: 20)
+                Text("ARGUS")
+                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .foregroundColor(.white)
+                    .kerning(2)
+            }
             Spacer()
             Text(now, format: .dateTime.hour().minute())
                 .font(.system(size: 16, weight: .medium, design: .monospaced))
