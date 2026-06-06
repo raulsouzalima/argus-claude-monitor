@@ -1,0 +1,4 @@
+.build/
+.rtk/
+.DS_Store
+*.xcodeproj

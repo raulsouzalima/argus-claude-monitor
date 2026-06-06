@@ -24,30 +24,12 @@ class USBRenderer {
 
     func renderNow(state: AppState) {
         guard driver.isOpen else { return }
-
-        // Capture config on current thread before going async
-        let messagesUsed = state.claudeConfig.messagesUsed
-        let messageLimit = state.claudeConfig.messageLimit
-        let timeLabel    = state.claudeConfig.timeUntilResetLabel
-        let isExpired    = state.claudeConfig.isWindowExpired
-        let usagePct     = state.claudeConfig.usagePercent
-
-        // Strong reference — avoids the weak-self-nil issue in Task.detached
+        // Capture the latest already-fetched usage; re-read RTK stats off the main thread.
+        let usage = state.claudeUsage
         let renderer = self
-
         DispatchQueue.global(qos: .userInitiated).async {
             let rtkStats = RTKService.fetchStats()
-            let commands = RTKService.fetchRecentCommands(limit: 8)
-
-            let snapshot = DashboardSnapshot(
-                rtkStats:            rtkStats,
-                recentCommands:      commands,
-                messagesUsed:        messagesUsed,
-                messageLimit:        messageLimit,
-                timeUntilResetLabel: timeLabel,
-                isWindowExpired:     isExpired,
-                usagePercent:        usagePct
-            )
+            let snapshot = DashboardSnapshot(rtkStats: rtkStats, usage: usage)
             DispatchQueue.main.async {
                 renderer.renderFrame(snapshot: snapshot)
             }
