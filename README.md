@@ -126,6 +126,15 @@ swiftlint                         # style/lint checks   (autofix: swiftlint --fi
 > Both `swift test` and SwiftLint require a full **Xcode** install — Command Line
 > Tools alone aren't enough. Lint rules live in `.swiftlint.yml`.
 
+A tracked **pre-commit hook** (`.githooks/pre-commit`) runs SwiftLint + the test
+suite and blocks the commit on failure. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Bypass for a single commit with `git commit --no-verify`.
+
 ## Gotchas worth knowing
 
 - **Serial writes must be serialized.** Two concurrent writes interleave and

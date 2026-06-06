@@ -15,7 +15,9 @@ public struct ClaudeUsageWindow: Equatable {
 
     public var resetLabel: String {
         guard let resetsAt else { return "—" }
-        let secs = Int(resetsAt.timeIntervalSinceNow)
+        // Round (not truncate) so a value exactly N hours away doesn't read as
+        // N-1h after a sub-second sliver of wall-clock has elapsed.
+        let secs = Int(resetsAt.timeIntervalSinceNow.rounded())
         if secs <= 0 { return "resetting…" }
         let d = secs / 86400
         let h = (secs % 86400) / 3600

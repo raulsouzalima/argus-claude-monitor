@@ -1,0 +1,18 @@
+#!/bin/sh
+# Pre-commit hook for Argus: lint then test. Blocks the commit on failure.
+# Enable with:  git config core.hooksPath .githooks
+# Skip once with:  git commit --no-verify
+
+set -e
+
+echo "▸ SwiftLint…"
+if command -v swiftlint >/dev/null 2>&1; then
+    swiftlint lint --quiet --strict
+else
+    echo "  swiftlint not found — install with 'brew install swiftlint' (skipping)"
+fi
+
+echo "▸ swift test…"
+swift test
+
+echo "✓ pre-commit checks passed"
