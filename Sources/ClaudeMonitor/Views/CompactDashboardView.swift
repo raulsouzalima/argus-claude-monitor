@@ -1,30 +1,85 @@
 import SwiftUI
 import ClaudeMonitorKit
 
-// Designed for 320×480 portrait rendering on the USB35INCHIPSV2 display.
+// Plain value snapshot — safe to use with ImageRenderer (no EnvironmentObject needed)
+struct DashboardSnapshot {
+    let rtkStats: RTKStats
+    let recentCommands: [RTKCommand]
+    let messagesUsed: Int
+    let messageLimit: Int
+    let timeUntilResetLabel: String
+    let isWindowExpired: Bool
+    let usagePercent: Double
+
+    static func from(_ state: AppState) -> DashboardSnapshot {
+        let cfg = state.claudeConfig
+        return DashboardSnapshot(
+            rtkStats:            state.rtkStats,
+            recentCommands:      state.recentCommands,
+            messagesUsed:        cfg.messagesUsed,
+            messageLimit:        cfg.messageLimit,
+            timeUntilResetLabel: cfg.timeUntilResetLabel,
+            isWindowExpired:     cfg.isWindowExpired,
+            usagePercent:        cfg.usagePercent
+        )
+    }
+}
+
+// Supports portrait (320×480) and landscape (480×320) layouts.
 struct CompactDashboardView: View {
-    @EnvironmentObject var state: AppState
+    let snapshot: DashboardSnapshot
+    var isLandscape: Bool = false
 
     @State private var now = Date()
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        Group {
+            if isLandscape {
+                landscapeLayout
+            } else {
+                portraitLayout
+            }
+        }
+        .background(Color.black)
+        .onReceive(ticker) { now = $0 }
+    }
+
+    private var portraitLayout: some View {
         VStack(spacing: 0) {
             header
-            Divider().background(Color.white.opacity(0.1))
+            divider
             rtkBlock
-            Divider().background(Color.white.opacity(0.1))
+            divider
             claudeBlock
-            Divider().background(Color.white.opacity(0.1))
+            divider
             activityBlock
             Spacer(minLength: 0)
         }
         .frame(width: 320, height: 480)
-        .background(Color.black)
-        .onReceive(timer) { now = $0 }
     }
 
-    // MARK: Header
+    private var landscapeLayout: some View {
+        VStack(spacing: 0) {
+            header
+            divider
+            HStack(alignment: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    rtkBlock
+                    divider
+                    claudeBlock
+                }
+                .frame(width: 240)
+                Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1)
+                activityBlock
+                    .frame(maxWidth: .infinity)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: 480, height: 320)
+    }
+
+    // MARK: - Header
 
     private var header: some View {
         HStack {
@@ -41,30 +96,35 @@ struct CompactDashboardView: View {
         .padding(.vertical, 6)
     }
 
-    // MARK: RTK block
+    private var divider: some View {
+        Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
+    }
+
+    // MARK: - RTK block
 
     private var rtkBlock: some View {
-        let s = state.rtkStats
+        let s = snapshot.rtkStats
+        let pct = s.savingsPercent
+        let color: Color = pct >= 80 ? .cmGreen : .cmOrange
         return VStack(alignment: .leading, spacing: 5) {
-            label("RTK SAVINGS", icon: "bolt.fill")
+            sectionLabel("RTK SAVINGS", icon: "bolt.fill")
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(formatK(s.savedTokens))
                     .font(.system(size: 26, weight: .bold, design: .monospaced))
-                    .foregroundColor(.cmGreen)
+                    .foregroundColor(color)
                 Text("saved")
                     .font(.system(size: 10))
                     .foregroundColor(.cmGray)
                 Spacer()
-                Text(String(format: "%.0f%%", s.savingsPercent))
+                Text(String(format: "%.0f%%", pct))
                     .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                    .foregroundColor(s.savingsPercent >= 80 ? .cmGreen : .cmOrange)
+                    .foregroundColor(color)
             }
-            CompactMeter(value: s.savingsPercent / 100,
-                         color: s.savingsPercent >= 80 ? .cmGreen : .cmOrange)
-            HStack(spacing: 12) {
-                statPair(label: "cmds",   value: "\(s.totalCommands)")
-                statPair(label: "today",  value: formatK(s.todaySavedTokens))
-                statPair(label: "time",   value: s.execTimeSummary)
+            CompactMeter(value: pct / 100, color: color)
+            HStack(spacing: 14) {
+                miniStat(label: "cmds",  value: "\(s.totalCommands)")
+                miniStat(label: "today", value: formatK(s.todaySavedTokens))
+                miniStat(label: "time",  value: s.execTimeSummary)
                 Spacer()
             }
         }
@@ -72,19 +132,18 @@ struct CompactDashboardView: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: Claude.ai block
+    // MARK: - Claude.ai block
 
     private var claudeBlock: some View {
-        let c = state.claudeConfig
-        let pct = c.usagePercent
+        let pct = snapshot.usagePercent
         let color: Color = pct >= 0.9 ? .cmRed : pct >= 0.65 ? .cmOrange : .cmBlue
         return VStack(alignment: .leading, spacing: 5) {
-            label("CLAUDE.AI", icon: "bubble.left.fill")
+            sectionLabel("CLAUDE.AI", icon: "bubble.left.fill")
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(c.messagesUsed)")
+                Text("\(snapshot.messagesUsed)")
                     .font(.system(size: 26, weight: .bold, design: .monospaced))
                     .foregroundColor(color)
-                Text("/ \(c.messageLimit) msgs")
+                Text("/ \(snapshot.messageLimit) msgs")
                     .font(.system(size: 10))
                     .foregroundColor(.cmGray)
                 Spacer()
@@ -93,53 +152,52 @@ struct CompactDashboardView: View {
                     .foregroundColor(color)
             }
             CompactMeter(value: pct, color: color)
-            Text(c.isWindowExpired ? "Window expired" : "Resets in \(c.timeUntilResetLabel)")
+            Text(snapshot.isWindowExpired ? "Window expired" : "Resets in \(snapshot.timeUntilResetLabel)")
                 .font(.system(size: 10))
-                .foregroundColor(c.isWindowExpired ? .cmOrange : .cmGray)
+                .foregroundColor(snapshot.isWindowExpired ? .cmOrange : .cmGray)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
     }
 
-    // MARK: Activity block
+    // MARK: - Activity block
 
     private var activityBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            label("RECENT", icon: "clock.fill")
-                .padding(.bottom, 4)
-            ForEach(state.recentCommands.prefix(7)) { cmd in
+        VStack(alignment: .leading, spacing: 3) {
+            sectionLabel("RECENT", icon: "clock.fill")
+                .padding(.bottom, 2)
+            ForEach(snapshot.recentCommands.prefix(8)) { cmd in
                 HStack(spacing: 6) {
                     Text(timeStr(cmd.timestamp))
                         .font(.system(size: 9, design: .monospaced))
                         .foregroundColor(.cmGray)
-                        .frame(width: 30, alignment: .leading)
+                        .frame(width: 32, alignment: .leading)
                     Text(cmd.shortCmd)
                         .font(.system(size: 9, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.8))
+                        .foregroundColor(.white.opacity(0.85))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(cmd.savingsLabel)
                         .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .foregroundColor(activityColor(cmd.savingsColor))
+                        .foregroundColor(savingsColor(cmd.savingsColor))
                         .frame(width: 34, alignment: .trailing)
                 }
-                .padding(.vertical, 1)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
     }
 
-    // MARK: Helpers
+    // MARK: - Helpers
 
-    private func label(_ text: String, icon: String) -> some View {
+    private func sectionLabel(_ text: String, icon: String) -> some View {
         Label(text, systemImage: icon)
             .font(.system(size: 9, weight: .semibold, design: .monospaced))
             .foregroundColor(.cmGray)
             .kerning(1)
     }
 
-    private func statPair(label: String, value: String) -> some View {
+    private func miniStat(label: String, value: String) -> some View {
         VStack(spacing: 0) {
             Text(value)
                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -156,7 +214,7 @@ struct CompactDashboardView: View {
         return f.string(from: date)
     }
 
-    private func activityColor(_ level: RTKCommand.SavingsLevel) -> Color {
+    private func savingsColor(_ level: RTKCommand.SavingsLevel) -> Color {
         switch level {
         case .high:   return .cmGreen
         case .medium: return .cmOrange

@@ -1,46 +1,46 @@
 import SwiftUI
 import ClaudeMonitorKit
 
-// Renders CompactDashboardView to a CGImage and sends it to the USB display.
 class USBRenderer {
     let driver = USBDisplayDriver()
-    private var renderTask: Task<Void, Never>?
 
     var isConnected: Bool { driver.isOpen }
 
     func start(state: AppState) {
         guard driver.open() else {
-            print("USBRenderer: display not available")
+            print("USBRenderer: display not available at \(USBDisplayDriver.portPath)")
             return
         }
         driver.screenOn()
         driver.setBrightness(80)
-        driver.setOrientation(.portrait)
-
-        // Render first frame immediately (data is already loaded at this point)
+        driver.setOrientation(.landscape)   // USB35INCHIPSV2 is mounted landscape
         renderNow(state: state)
-
-        // Then re-render every 30s via the AppState refresh cycle
     }
 
     func renderNow(state: AppState) {
         guard driver.isOpen else { return }
+        // Snapshot data NOW on whatever thread we're on (values are plain structs/ints)
+        let snapshot = DashboardSnapshot.from(state)
+        print("USBRenderer: rendering — saved=\(snapshot.rtkStats.savedTokens) cmds=\(snapshot.rtkStats.totalCommands)")
         Task { @MainActor in
-            self.renderFrame(state: state)
+            self.renderFrame(snapshot: snapshot)
         }
     }
 
     func stop() {
-        renderTask?.cancel()
         driver.screenOff()
         driver.close()
     }
 
     @MainActor
-    private func renderFrame(state: AppState) {
-        let w = driver.width, h = driver.height
-        let view = CompactDashboardView()
-            .environmentObject(state)
+    private func renderFrame(snapshot: DashboardSnapshot) {
+        // Landscape: display rotates to 480×320
+        let (w, h) = driver.orientation == .landscape
+            ? (driver.height, driver.width)   // 480×320
+            : (driver.width,  driver.height)  // 320×480
+
+        let isLandscape = driver.orientation == .landscape || driver.orientation == .landscapeFlipped
+        let view = CompactDashboardView(snapshot: snapshot, isLandscape: isLandscape)
             .frame(width: CGFloat(w), height: CGFloat(h))
             .preferredColorScheme(.dark)
 
@@ -49,14 +49,12 @@ class USBRenderer {
         renderer.proposedSize = ProposedViewSize(width: CGFloat(w), height: CGFloat(h))
 
         guard let cgImage = renderer.cgImage else {
-            print("USBRenderer: failed to render frame")
+            print("USBRenderer: ImageRenderer produced nil")
             return
         }
+        print("USBRenderer: frame \(cgImage.width)×\(cgImage.height) → sending to display")
 
-        let capturedDriver = driver
-        let capturedImage  = cgImage
-        Task.detached(priority: .userInitiated) {
-            capturedDriver.displayBitmap(x: 0, y: 0, cgImage: capturedImage)
-        }
+        let d = driver, img = cgImage
+        Task.detached(priority: .userInitiated) { d.displayBitmap(x: 0, y: 0, cgImage: img) }
     }
 }

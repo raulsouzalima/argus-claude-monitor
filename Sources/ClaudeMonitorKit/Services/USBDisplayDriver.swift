@@ -27,9 +27,10 @@ private enum Command: UInt8 {
 public class USBDisplayDriver {
     public static let portPath = "/dev/cu.usbmodemUSB35INCHIPSV21"
 
-    public private(set) var width  = 320
-    public private(set) var height = 480
-    public private(set) var isOpen = false
+    public private(set) var width       = 320
+    public private(set) var height      = 480
+    public private(set) var orientation = USBDisplayOrientation.portrait
+    public private(set) var isOpen      = false
 
     private var fd: Int32 = -1
 
@@ -73,6 +74,7 @@ public class USBDisplayDriver {
     }
 
     public func setOrientation(_ o: USBDisplayOrientation) {
+        orientation = o
         var buf = [UInt8](repeating: 0, count: 16)
         buf[5] = Command.setOrientation.rawValue
         buf[6] = o.rawValue + 100
@@ -90,7 +92,7 @@ public class USBDisplayDriver {
         send(.displayBitmap, x: x, y: y, ex: x + w - 1, ey: y + h - 1)
 
         let rgb565 = toRGB565(cgImage)
-        let chunkSize = width * 8  // matches reference implementation chunking
+        let chunkSize = w * 8  // use image width so chunks align to full rows
         var offset = 0
         while offset < rgb565.count {
             let end = min(offset + chunkSize, rgb565.count)
