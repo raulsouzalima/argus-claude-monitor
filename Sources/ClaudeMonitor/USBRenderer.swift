@@ -17,22 +17,23 @@ class USBRenderer {
         driver.setBrightness(80)
         driver.setOrientation(.portrait)
 
-        scheduleLoop(state: state)
+        // Render first frame immediately (data is already loaded at this point)
+        renderNow(state: state)
+
+        // Then re-render every 30s via the AppState refresh cycle
+    }
+
+    func renderNow(state: AppState) {
+        guard driver.isOpen else { return }
+        Task { @MainActor in
+            self.renderFrame(state: state)
+        }
     }
 
     func stop() {
         renderTask?.cancel()
         driver.screenOff()
         driver.close()
-    }
-
-    private func scheduleLoop(state: AppState) {
-        renderTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.renderFrame(state: state)
-                try? await Task.sleep(for: .seconds(30))
-            }
-        }
     }
 
     @MainActor

@@ -15,25 +15,14 @@ class AppState: ObservableObject {
     private var timer: Timer?
 
     func startRefreshing() {
-        refresh()
-        usbRenderer.start(state: self)
+        // Load data first, then start USB renderer once data is ready
+        refreshAndThenRenderUSB(firstTime: true)
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-            self?.refresh()
-            self?.renderUSB()
+            self?.refreshAndThenRenderUSB(firstTime: false)
         }
     }
 
-    func renderUSB() {
-        guard usbRenderer.isConnected else { return }
-        Task { @MainActor in
-            // Trigger a re-render on the USB display with current state
-        }
-    }
-
-    func refresh() {
-        DispatchQueue.main.async {
-            self.isUSBConnected = DisplayService.isUSBMonitorConnected
-        }
+    private func refreshAndThenRenderUSB(firstTime: Bool) {
         DispatchQueue.global(qos: .background).async {
             let stats    = RTKService.fetchStats()
             let commands = RTKService.fetchRecentCommands()
@@ -41,8 +30,22 @@ class AppState: ObservableObject {
                 self.rtkStats       = stats
                 self.recentCommands = commands
                 self.lastUpdated    = Date()
+
+                if firstTime {
+                    // Start renderer after data is populated
+                    self.usbRenderer.start(state: self)
+                } else {
+                    self.usbRenderer.renderNow(state: self)
+                }
             }
         }
+    }
+
+    func refresh() {
+        DispatchQueue.main.async {
+            self.isUSBConnected = DisplayService.isUSBMonitorConnected
+        }
+        refreshAndThenRenderUSB(firstTime: false)
     }
 
     func refreshDisplayStatus() {
