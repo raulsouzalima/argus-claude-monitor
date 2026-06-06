@@ -35,7 +35,9 @@ struct CompactDashboardView: View {
             }
             Spacer(minLength: 0)
         }
-        .frame(width: isLandscape ? 480 : 320, height: isLandscape ? 320 : 480)
+        .frame(width: isLandscape ? 480 : 320,
+               height: isLandscape ? 320 : 480,
+               alignment: .top)
         .background(Color.black)
         .onReceive(ticker) { now = $0 }
     }
@@ -64,7 +66,7 @@ struct CompactDashboardView: View {
     // MARK: Usage column (Claude.ai limits)
 
     private var usageColumn: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 16) {
             sectionLabel("CLAUDE USAGE", icon: "gauge.with.needle")
 
             if let u = snapshot.usage {
@@ -100,7 +102,7 @@ struct CompactDashboardView: View {
             HStack {
                 Spacer()
                 Text(window.map { "resets in \($0.resetLabel)" } ?? "not available")
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(.cmGray)
             }
         }
