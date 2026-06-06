@@ -6,6 +6,10 @@ class USBRenderer {
     let driver = USBDisplayDriver()
     var isConnected: Bool { driver.isOpen }
 
+    // All frame builds + serial-port writes go through this one queue so two
+    // refreshes can never interleave bytes on the device (which corrupts the image).
+    private let frameQueue = DispatchQueue(label: "claude-monitor.usb-frame")
+
     func start(state: AppState) {
         guard driver.open() else {
             NSLog("USBRenderer: cannot open %@", USBDisplayDriver.portPath)
@@ -24,38 +28,34 @@ class USBRenderer {
 
     func renderNow(state: AppState) {
         guard driver.isOpen else { return }
-        // Capture the latest already-fetched usage; re-read RTK stats off the main thread.
+        // Capture published values on the main thread, then do everything else serially.
         let usage = state.claudeUsage
-        let renderer = self
-        DispatchQueue.global(qos: .userInitiated).async {
+        frameQueue.async { [self] in
             let rtkStats = RTKService.fetchStats()
             let snapshot = DashboardSnapshot(rtkStats: rtkStats, usage: usage)
-            DispatchQueue.main.async {
-                renderer.renderFrame(snapshot: snapshot)
+
+            // ImageRenderer must run on the main thread.
+            var image: CGImage?
+            DispatchQueue.main.sync {
+                image = renderImage(snapshot: snapshot)
             }
+            guard let landscape = image,
+                  let portrait = Self.rotateCCW90(landscape) else { return }
+
+            // Still on frameQueue → this write can't overlap another frame's write.
+            driver.displayBitmap(x: 0, y: 0, cgImage: portrait)
         }
     }
 
     @MainActor
-    private func renderFrame(snapshot: DashboardSnapshot) {
+    private func renderImage(snapshot: DashboardSnapshot) -> CGImage? {
         let view = CompactDashboardView(snapshot: snapshot, isLandscape: true)
             .frame(width: 480, height: 320)
             .preferredColorScheme(.dark)
-
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1.0
         renderer.proposedSize = ProposedViewSize(width: 480, height: 320)
-
-        guard let landscape = renderer.cgImage else {
-            NSLog("USBRenderer: ImageRenderer returned nil")
-            return
-        }
-
-        let d = driver
-        DispatchQueue.global(qos: .userInitiated).async {
-            guard let portrait = Self.rotateCCW90(landscape) else { return }
-            d.displayBitmap(x: 0, y: 0, cgImage: portrait)
-        }
+        return renderer.cgImage
     }
 
     private static func rotateCCW90(_ src: CGImage) -> CGImage? {
