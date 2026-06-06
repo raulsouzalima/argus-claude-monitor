@@ -10,13 +10,23 @@ class AppState: ObservableObject {
     @Published var lastUpdated = Date()
 
     let claudeConfig = ClaudeAIConfig()
+    let usbRenderer  = USBRenderer()
 
     private var timer: Timer?
 
     func startRefreshing() {
         refresh()
+        usbRenderer.start(state: self)
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             self?.refresh()
+            self?.renderUSB()
+        }
+    }
+
+    func renderUSB() {
+        guard usbRenderer.isConnected else { return }
+        Task { @MainActor in
+            // Trigger a re-render on the USB display with current state
         }
     }
 
