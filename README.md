@@ -31,6 +31,9 @@ orientation, bitmap upload) was reverse-engineered from the
 [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python)
 project and lives in `Sources/ClaudeMonitorKit/Services/USBDisplayDriver.swift`.
 
+![Argus running on the physical USB35INCHIPSV2 panel, on a desk
+stand](docs/images/argus-device.jpg)
+
 ## What it shows
 
 | Panel | Source |
