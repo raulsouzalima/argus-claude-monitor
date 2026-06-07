@@ -8,24 +8,9 @@ streams the result to a cheap USB display sitting on your desk — so you can se
 how close you are to your session/weekly limits at a glance, without opening a
 terminal.
 
-![dashboard layout: ARGUS header + clock, a CLAUDE USAGE column (Session /
-Weekly · all models / Weekly · Opus) and a BY MODEL column with an RTK savings line]
-
-```
-┌──────────────────────────────────────────────┐
-│ ✴ ARGUS                               14:32   │
-├──────────────────────┬───────────────────────┤
-│ ⌗ CLAUDE USAGE       │ ⌘ BY MODEL            │
-│ Session         62%  │ Opus 4.8       1.2M   │
-│ ▓▓▓▓▓▓▓░░░░░          │ ▓▓▓▓▓▓▓▓▓░░           │
-│ Weekly·all      48%  │ Sonnet 4.6    430K    │
-│ ▓▓▓▓▓░░░░░░░          │ ▓▓▓░░░░░░░░            │
-│ Weekly·Opus     31%  │ Haiku 4.5      92K    │
-│ ▓▓▓░░░░░░░░░          │ ▓░░░░░░░░░░            │
-│                      │ ───────────────────── │
-│                      │ ⚡ RTK  359K saved 82% │
-└──────────────────────┴───────────────────────┘
-```
+![Argus dashboard: ARGUS header + clock, a CLAUDE USAGE column (Session,
+Weekly · all models, Weekly · Opus) and a BY MODEL column with an RTK savings
+line](docs/images/argus-dashboard.png)
 
 ## The device
 
